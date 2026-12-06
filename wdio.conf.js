@@ -21,7 +21,7 @@ exports.config = {
   // The path of the spec files will be resolved relative from the directory of
   // of the config file unless it's absolute.
   //
-  specs: ["src/specs/**/*.spec.js"],
+  specs: ["src/features/**/*.feature"],
   // Patterns to exclude.
   exclude: [
     // 'path/to/excluded/files'
@@ -117,7 +117,13 @@ exports.config = {
   //
   // Make sure you have the wdio adapter package for the specific framework installed
   // before running any tests.
-  framework: "mocha",
+  framework: "cucumber",
+
+  cucumberOpts: {
+    require: ["./src/steps/**/*.js"],
+    timeout: 60000,
+    failFast: false,
+  },
 
   //
   // The number of times to retry the entire specfile when it fails as a whole
@@ -136,10 +142,10 @@ exports.config = {
 
   // Options to be passed to Mocha.
   // See the full list at http://mochajs.org/
-  mochaOpts: {
-    ui: "bdd",
-    timeout: 60000,
-  },
+  // mochaOpts: {
+  //   ui: "bdd",
+  //   timeout: 60000,
+  // },
 
   //
   // =====
@@ -236,22 +242,12 @@ exports.config = {
    * @param {boolean} result.passed    true if test has passed, otherwise false
    * @param {object}  result.retries   information about spec related retries, e.g. `{ attempts: 0, limit: 0 }`
    */
-  afterTest: async (
-    test,
-    context,
-    { error, result, duration, passed, retries },
-  ) => {
-    if (error) {
-      const fileName = test.title + ".png";
+  afterScenario: async function (world, result) {
+    if (!result.passed) {
       const dirPath = "./screenshots/";
-
-      if (!existsSync(dirPath)) {
-        mkdirSync(dirPath, {
-          recursive: true,
-        });
-      }
-
-      await browser.saveScreenshot(dirPath + fileName);
+      if (!existsSync(dirPath)) mkdirSync(dirPath, { recursive: true });
+      const name = world.pickle.name.replace(/[^\w-]+/g, "_");
+      await browser.saveScreenshot(`${dirPath}${name}.png`);
     }
   },
 
